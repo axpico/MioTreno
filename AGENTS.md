@@ -13,6 +13,8 @@ in `RELEASE.md` e `README.md`.
 
 - Ogni modifica passa dalla revisione di Google prima di essere visibile.
 - La produzione è sempre un passaggio manuale in Play Console: la CI non ha il permesso.
+- Finché Google non approva la prima revisione l'app è "bozza": la CI carica la release come
+  draft e avvisa; va avviata a mano in Play Console (Test chiusi - Alpha).
 - `versionName` viene dal tag (`v1.3.0` → `1.3.0`), `versionCode` dal numero di run della CI.
   Non toccarli in `build.gradle.kts`.
 
