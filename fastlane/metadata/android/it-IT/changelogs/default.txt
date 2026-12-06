@@ -1,0 +1,5 @@
+Prima versione di MioTreno.
+• Treni dalla stazione più vicina a qualsiasi destinazione in Italia, diretti o con cambi
+• Ritardi e binari in tempo reale, percorso fermata per fermata
+• Segui una corsa: notifica e fermate mancanti in barra di stato
+• Storico dei ritardi, avvisi sciopero, tema chiaro e scuro

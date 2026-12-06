@@ -13,7 +13,7 @@ con cambi) e dal [feed RSS scioperi del MIT](https://scioperi.mit.gov.it/mit2/pu
 > **App non ufficiale.** Non affiliata né approvata da Trenitalia, RFI o Ferrovie dello
 > Stato Italiane. I marchi citati appartengono ai rispettivi titolari.
 
-[Licenza MIT](LICENSE) · Nessun account, nessuna pubblicità: posizione, storico e preferenze
+[Informativa sulla privacy](https://axpico.github.io/MioTreno/privacy) · [Licenza MIT](LICENSE) · Nessun account, nessuna pubblicità: posizione, storico e preferenze
 restano sul telefono.
 
 ## Download
