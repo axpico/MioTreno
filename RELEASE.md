@@ -109,6 +109,20 @@ corsa seguita, tramite WorkManager). Play Console chiede di giustificarlo in "Co
 dell'app → Autorizzazioni per i servizi in primo piano": scopo "aggiornare la posizione del
 treno seguito e le fermate mancanti nella notifica", con un breve video della funzione.
 
+## 6. Aggiornamenti automatici su Play
+
+Dopo il primo `.aab` caricato a mano, ogni tag `v*` carica il bundle anche su Play, nella
+traccia **test interno** (lo step si salta se il secret manca). Da lì si promuove a mano.
+
+Una volta sola:
+
+1. Google Cloud Console, progetto qualsiasi: abilita "Google Play Android Developer API",
+   crea un service account e una chiave JSON.
+2. Play Console → Utenti e autorizzazioni → Invita utente: l'email del service account, con
+   accesso all'app MioTreno e il permesso "Rilascia app nei canali di test".
+3. Nei secret del repo: `PLAY_SERVICE_ACCOUNT_JSON` con il contenuto del JSON
+   (`gh secret set PLAY_SERVICE_ACCOUNT_JSON < chiave.json`), poi cancella il file.
+
 ## Account sviluppatore personale: test chiuso obbligatorio
 
 Gli account personali creati dopo novembre 2023 non possono andare subito in produzione: serve

@@ -49,6 +49,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      # i secret non si leggono negli if: passano da qui
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v7
 
@@ -90,3 +93,15 @@ jobs:
           # l'.aab è per Play Console (vedi RELEASE.md)
           cp app/build/outputs/bundle/release/app-release.aab "MioTreno-$TAG.aab"
           gh release create "$TAG" "MioTreno-$TAG.apk" "MioTreno-$TAG.aab" --title "MioTreno ${TAG#v}" --generate-notes
+
+      # Stesso .aab su Google Play, traccia test interno: da lì si promuove a mano in Play Console.
+      # Senza il secret si salta (il primo .aab va caricato a mano, vedi RELEASE.md).
+      - name: Google Play (test interno)
+        if: env.PLAY_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: it.picone.miotreno
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
