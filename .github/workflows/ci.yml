@@ -49,9 +49,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      # i secret non si leggono negli if: passano da qui
-      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v7
 
@@ -96,8 +93,15 @@ jobs:
 
       # Stesso .aab su Google Play, traccia test interno: da lì si promuove a mano in Play Console.
       # Senza il secret si salta (il primo .aab va caricato a mano, vedi RELEASE.md).
+      # i secret non si leggono negli if: questo step dice solo se c'è, senza esporlo agli altri
+      - name: Secret Play presente?
+        id: play
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: if [ -n "$PLAY_JSON" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
       - name: Google Play (test interno)
-        if: env.PLAY_JSON != ''
+        if: steps.play.outputs.ok == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
