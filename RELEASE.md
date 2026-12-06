@@ -41,8 +41,8 @@ Se cambi qualcosa che tocca i dati trattati, aggiorna `docs/privacy.md` **e** la
 
 ## 4. Scheda Play Store: testi e grafica
 
-Testi in `fastlane/metadata/android/it-IT/`, nel formato di `fastlane supply`: si incollano a
-mano in Play Console. Solo italiano, come l'app.
+Testi e grafica in `fastlane/metadata/android/it-IT/`, nel formato di `fastlane supply`: la CI
+li carica su Play da sola (sezione 6). Solo italiano, come l'app.
 
 | Campo Play Console | File | Limite |
 |---|---|---|
@@ -60,7 +60,9 @@ python3 scripts/store_screenshots.py      # catture reali in build/store-screens
 python3 scripts/store_grafiche.py         # schermate 1080×1920 e feature graphic 1024×500
 ```
 
-L'icona 512×512 si esporta da Android Studio (Image Asset) o dal launcher icon. Niente marchi o
+Le schermate finiscono in `images/phoneScreenshots/`, il banner in `images/featureGraphic.png`.
+L'icona dello store, `images/icon.png` (512×512), **non** segue da sola il launcher icon: se cambi
+`ic_launcher`, riesportala da Android Studio (Image Asset) e sovrascrivila. Niente marchi o
 loghi FS/Trenitalia nella grafica: è il modo più rapido per farsi rimuovere.
 
 ## 5. Dichiarazioni obbligatorie in Play Console
@@ -110,8 +112,17 @@ treno seguito e le fermate mancanti nella notifica", con un breve video della fu
 
 ## 6. Aggiornamenti automatici su Play
 
-Dopo il primo `.aab` caricato a mano, ogni tag `v*` carica il bundle anche su Play, nella
-traccia **test interno** (lo step si salta se il secret manca). Da lì si promuove a mano.
+Con il secret `PLAY_SERVICE_ACCOUNT_JSON` (sotto) la CI carica su Play da sola:
+
+| Cosa cambi | Cosa serve | Cosa succede |
+|---|---|---|
+| Codice, icona dell'app, risorse | tag `v*` (`git tag v1.3.0 && git push --tags`) | `.aab` nel **test chiuso (Alpha)**, con scheda e `changelogs/default.txt` (`ci.yml`) |
+| Testi o grafica della scheda | push su master in `fastlane/metadata/` | solo la scheda (`play-store.yml`) |
+
+Un push su master senza tag **non** pubblica l'app: la versione la decide il tag. Ogni modifica
+passa comunque dalla revisione di Google prima di essere visibile. Per la produzione si promuove
+a mano da Play Console (dopo il test chiuso, vedi sotto). Aggiorna `changelogs/default.txt`
+prima del tag: sono le note che vedono i tester.
 
 Una volta sola:
 
@@ -128,12 +139,10 @@ Gli account personali creati dopo novembre 2023 non possono andare subito in pro
 un **test chiuso con almeno 12 tester iscritti per 14 giorni di fila**, poi si chiede l'accesso
 alla produzione. Conviene iniziare subito a raccogliere i tester (email Google).
 
-## Da fare (solo tu)
+## Stato (6 dicembre 2026)
 
-- [ ] Account Google Play Console (25 USD una tantum, verifica dell'identità)
-- [ ] Attivare GitHub Pages: Settings → Pages → branch `master`, cartella `/docs`
-- [ ] Creare l'app in Play Console; Play App Signing con la chiave esistente (sezione 1)
-- [ ] Compilare dichiarazioni e scheda (sezioni 3–5), caricare grafica
-- [ ] Tag `v*` → scaricare l'`.aab` dalla GitHub Release
-- [ ] Caricarlo in **test interno**, installarlo dal Play, riverificare notifiche e Live Update
-- [ ] Test chiuso con 12 tester per 14 giorni, poi richiesta di produzione
+- [x] Account Play Console, GitHub Pages, app creata, firma di Google (PQ)
+- [x] Dichiarazioni, classificazione PEGI 3, scheda e grafica
+- [x] 1.2.0 in test interno e test chiuso (Alpha, solo Italia), inviata in revisione
+- [ ] Secret `PLAY_SERVICE_ACCOUNT_JSON` (sezione 6): senza, niente caricamento automatico
+- [ ] 12 tester nella lista "MioTreno" per 14 giorni, poi richiesta di produzione

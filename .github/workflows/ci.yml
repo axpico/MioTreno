@@ -91,8 +91,8 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab "MioTreno-$TAG.aab"
           gh release create "$TAG" "MioTreno-$TAG.apk" "MioTreno-$TAG.aab" --title "MioTreno ${TAG#v}" --generate-notes
 
-      # Stesso .aab su Google Play, traccia test interno: da lì si promuove a mano in Play Console.
-      # Senza il secret si salta (il primo .aab va caricato a mano, vedi RELEASE.md).
+      # Stesso .aab su Google Play, traccia test chiuso (Alpha), con testi, grafica e
+      # changelogs/default.txt di fastlane/metadata. Senza il secret si salta (vedi RELEASE.md).
       # i secret non si leggono negli if: questo step dice solo se c'è, senza esporlo agli altri
       - name: Secret Play presente?
         id: play
@@ -100,12 +100,18 @@ jobs:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: if [ -n "$PLAY_JSON" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Google Play (test interno)
+      - uses: ruby/setup-ruby@v1
         if: steps.play.outputs.ok == 'true'
-        uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: it.picone.miotreno
-          releaseFiles: app/build/outputs/bundle/release/app-release.aab
-          track: internal
-          status: completed
+          ruby-version: '3.3'
+
+      - name: Google Play (test chiuso)
+        if: steps.play.outputs.ok == 'true'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          gem install fastlane --no-document
+          fastlane supply --package_name it.picone.miotreno \
+            --aab app/build/outputs/bundle/release/app-release.aab \
+            --track alpha --release_status completed \
+            --metadata_path fastlane/metadata/android

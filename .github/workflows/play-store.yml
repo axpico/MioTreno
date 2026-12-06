@@ -1,0 +1,39 @@
+name: Scheda Play Store
+
+# Testi e grafica della scheda: un push su master che tocca fastlane/metadata li carica su
+# Play, senza nuova versione dell'app. Il codice invece va su Play solo con un tag v* (ci.yml).
+on:
+  push:
+    branches: [master]
+    paths: ['fastlane/metadata/**']
+  workflow_dispatch:
+
+jobs:
+  scheda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # i secret non si leggono negli if: questo step dice solo se c'è, senza esporlo agli altri
+      - name: Secret Play presente?
+        id: play
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_JSON" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Manca PLAY_SERVICE_ACCOUNT_JSON: scheda non caricata (vedi RELEASE.md)"; fi
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.play.outputs.ok == 'true'
+        with:
+          ruby-version: '3.3'
+
+      - name: Testi e grafica su Play
+        if: steps.play.outputs.ok == 'true'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          gem install fastlane --no-document
+          fastlane supply --package_name it.picone.miotreno \
+            --metadata_path fastlane/metadata/android \
+            --skip_upload_apk --skip_upload_aab --skip_upload_changelogs

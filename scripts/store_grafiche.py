@@ -4,10 +4,10 @@ Grafiche per il Play Store dagli screenshot di store_screenshots.py.
 
     python3 scripts/store_grafiche.py [--src DIR] [--out DIR]
 
-Produce in OUT:
-  N-nome.png              le schermate dello store, 1080×1920
-  feature-graphic.png     il banner obbligatorio del Play, 1024×500
-  anteprima.png           tutte in fila, per vederle come chi scorre la scheda
+Produce, dove le carica la CI (fastlane supply):
+  fastlane/…/images/phoneScreenshots/N-nome.png   le schermate dello store, 1080×1920
+  fastlane/…/images/featureGraphic.png            il banner obbligatorio del Play, 1024×500
+e in OUT anteprima.png: tutte in fila, per vederle come chi scorre la scheda.
 
 Tutto PNG 24 bit senza alpha, come vuole il Play. Ogni schermata ha uno sfondo nel colore della
 palette, un'etichetta col tracciato dell'header (○┄●), il titolo con una parola in evidenza e
@@ -26,6 +26,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 RADICE = Path(__file__).resolve().parent.parent
+IMMAGINI = RADICE / "fastlane" / "metadata" / "android" / "it-IT" / "images"
 FONT = RADICE / "app/src/main/res/font/atkinson_next.ttf"
 W, H = 1080, 1920
 MARGINE_TESTO = 80
@@ -369,17 +370,21 @@ def main() -> None:
     if mancanti:
         raise SystemExit(f"Mancano screenshot (lancia prima store_screenshots.py): {mancanti}")
     a.out.mkdir(parents=True, exist_ok=True)
+    schermate = IMMAGINI / "phoneScreenshots"
+    schermate.mkdir(parents=True, exist_ok=True)
+    for vecchia in schermate.glob("*.png"):  # una schermata tolta da GRAFICHE sparisce anche dallo store
+        vecchia.unlink()
 
     fatte = []
     for g in GRAFICHE:
         img = componi(g, a.src)
         assert img.size == (W, H) and img.mode == "RGB"
-        img.save(a.out / f"{g.nome}.png", optimize=True)
+        img.save(schermate / f"{g.nome}.png", optimize=True)
         fatte.append(img)
         print(f"  ✓ {g.nome}.png")
     banner = feature_graphic(a.src)
-    banner.save(a.out / "feature-graphic.png", optimize=True)
-    print("  ✓ feature-graphic.png")
+    banner.save(IMMAGINI / "featureGraphic.png", optimize=True)
+    print("  ✓ featureGraphic.png")
 
     lato, g = 420, 24
     alto = round(lato * H / W)
