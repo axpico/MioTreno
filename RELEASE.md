@@ -8,12 +8,11 @@ campi da compilare in Play Console.
 La CI firma con il keystore dei secret `MIOTRENO_*` (vedi README, Creare una release): lo
 stesso che firma gli APK su GitHub Releases.
 
-**Usa quella stessa chiave come chiave di firma dell'app su Play.** Alla creazione dell'app,
-in Play App Signing scegli "Usa una chiave esistente" e carica il keystore con lo strumento
-PEPK che la console indica. Così APK di GitHub e versione Play hanno la stessa firma e chi ha
-installato da GitHub riceve gli aggiornamenti dal Play sopra la sua installazione. Se invece
-lasci generare la chiave a Google, le due versioni non si aggiornano l'una sull'altra: chi
-passa dall'una all'altra deve disinstallare (e perde storico e preferenze).
+**Scelta fatta (6 dicembre 2026):** su Play la chiave di firma dell'app la genera e la custodisce
+Google, con firma post-quantistica (beta). Il keystore dei secret è solo la **chiave di
+caricamento** (se si perde, da Play Console si chiede la reimpostazione). Conseguenza: APK di
+GitHub e versione Play hanno firme diverse e non si aggiornano a vicenda; chi passa dall'uno
+all'altro deve disinstallare (e perde storico e preferenze).
 
 Il keystore e le password vanno conservati fuori dal repo, in un password manager.
 

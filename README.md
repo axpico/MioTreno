@@ -20,7 +20,8 @@ restano sul telefono.
 
 L'APK firmato di ogni versione è nelle [Releases](https://github.com/axpico/MioTreno/releases)
 di GitHub. Installalo dal telefono (va permessa l'installazione da origini sconosciute); le
-versioni successive si installano sopra la precedente.
+versioni successive si installano sopra la precedente. La versione del Play Store ha una firma
+diversa: per passare dall'una all'altra va disinstallata quella attuale.
 
 ## Build
 
