@@ -143,6 +143,6 @@ alla produzione. Conviene iniziare subito a raccogliere i tester (email Google).
 
 - [x] Account Play Console, GitHub Pages, app creata, firma di Google (PQ)
 - [x] Dichiarazioni, classificazione PEGI 3, scheda e grafica
-- [x] 1.2.0 in test interno e test chiuso (Alpha, solo Italia), inviata in revisione
+- [x] 1.2.0 approvata e attiva in test chiuso (Alpha, solo Italia): iscrizione tester su https://play.google.com/apps/testing/it.picone.miotreno
 - [x] Secret `PLAY_SERVICE_ACCOUNT_JSON` (service account `github-play@miotreno-play`, progetto Cloud `miotreno-play`)
 - [ ] 12 tester nella lista "MioTreno" per 14 giorni, poi richiesta di produzione
