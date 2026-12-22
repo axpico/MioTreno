@@ -107,6 +107,8 @@ jobs:
 
       - name: Google Play (test chiuso)
         if: steps.play.outputs.ok == 'true'
+        # bash esplicito = pipefail: senza, `| tee` nasconde un caricamento fallito
+        shell: bash
         env:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -114,6 +116,7 @@ jobs:
           carica() {
             fastlane supply --package_name it.picone.miotreno \
               --aab app/build/outputs/bundle/release/app-release.aab \
+              --skip_upload_apk \
               --track alpha --release_status "$1" \
               --metadata_path fastlane/metadata/android
           }
