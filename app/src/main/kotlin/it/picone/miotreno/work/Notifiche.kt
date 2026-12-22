@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.IconCompat
+import it.picone.miotreno.Deps
 import it.picone.miotreno.R
 import it.picone.miotreno.domain.DettaglioTreno
 import it.picone.miotreno.domain.OrarioFermata
@@ -29,9 +30,6 @@ import it.picone.miotreno.ui.MainActivity
 
 /** Extra dell'Intent: quale treno aprire quando si tocca la notifica o la tile. */
 const val EXTRA_NUMERO_TRENO = "numero_treno"
-
-/** Chi apre l'app con questo flag vuole anche seguire quel treno, non solo vederlo. */
-const val EXTRA_SEGUI = "segui_treno"
 
 const val CANALE_TRENI = "treni"
 const val ID_NOTIFICA_TRENO = 1001
@@ -88,12 +86,6 @@ private fun builderTreno(
     stazione: String,
     sciopero: Sciopero?,
     destinazioneNome: String,
-    /**
-     * "Segui treno" non ha senso sulla notifica di tracking: quella corsa la stai gia'
-     * seguendo. Prima l'azione veniva aggiunta e poi tolta svuotando `mActions`, un campo
-     * interno di androidx: meglio non aggiungerla affatto.
-     */
-    conAzioneSegui: Boolean = true,
     /** Viaggio con cambi: il prossimo cambio (o la coincidenza persa), subito dopo la partenza. */
     rigaCambio: String? = null,
 ): NotificationCompat.Builder {
@@ -147,23 +139,12 @@ private fun builderTreno(
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    // "Segui treno" apre il dettaglio di quel treno e lo marca come seguito: prima si
-    // limitava ad aprire l'app, cioè non seguiva niente.
-    val segui = PendingIntent.getActivity(
-        context, 1,
-        Intent(context, MainActivity::class.java)
-            .putExtra(EXTRA_NUMERO_TRENO, treno.numeroTreno)
-            .putExtra(EXTRA_SEGUI, true),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-
     return NotificationCompat.Builder(context, CANALE_TRENI)
         .setSmallIcon(R.drawable.ic_notifica)
         .setContentTitle(titolo)
         .setContentText(righe.first())
         .setStyle(NotificationCompat.InboxStyle().also { st -> righe.forEach(st::addLine) })
         .setContentIntent(apri)
-        .apply { if (conAzioneSegui) addAction(0, "Segui treno", segui) }
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setAutoCancel(true)
         .apply {
@@ -178,13 +159,14 @@ private fun builderTreno(
 private const val SCADENZA_DOPO_PARTENZA_MS = 2 * 60_000L
 
 /**
- * Notifica pre-partenza standard (e fallback sotto API 36).
+ * La corsa seguita è cancellata: non c'è niente da tracciare, ma va detto. Una volta sola, anche
+ * se il periodico ripassa ogni 15 minuti.
  *
  * [SuppressLint]: puoNotificare() verifica POST_NOTIFICATIONS, ma lint non segue il controllo
  * dentro una funzione di supporto e lo segnala comunque; la notify() e' anche in runCatching.
  */
 @SuppressLint("MissingPermission")
-fun mostraNotificaTreno(
+suspend fun mostraNotificaTreno(
     context: Context,
     treno: ProssimoTreno,
     minuti: Int,
@@ -197,6 +179,8 @@ fun mostraNotificaTreno(
         Log.w(TAG, "notifica treno ${treno.numeroTreno} saltata: notifiche disabilitate dal sistema")
         return
     }
+    val corsa = "${treno.numeroTreno}/${treno.orarioPartenzaMs}/cancellato"
+    if (Deps.impostazioni.ultimoAvviso() == corsa) return
     runCatching {
         NotificationManagerCompat.from(context).notify(
             ID_NOTIFICA_TRENO,
@@ -209,7 +193,8 @@ fun mostraNotificaTreno(
                 }
                 .build(),
         )
-    }.onFailure { Log.w(TAG, "notify() fallita per il treno ${treno.numeroTreno}", it) }
+    }.onSuccess { Deps.impostazioni.setUltimoAvviso(corsa) }
+        .onFailure { Log.w(TAG, "notify() fallita per il treno ${treno.numeroTreno}", it) }
 }
 
 // ── Live Update (API 36) ─────────────────────────────────────────────────────
@@ -289,12 +274,13 @@ private fun costruisciLiveUpdate(
     }
 
     val chip = testoChip(treno.cancellato, minuti, p?.let { it.tratte - it.fatte })
-    val b = builderTreno(context, treno, minuti, stazione, sciopero, destinazioneNome, conAzioneSegui = false, rigaCambio = rigaCambio)
+    val b = builderTreno(context, treno, minuti, stazione, sciopero, destinazioneNome, rigaCambio = rigaCambio)
         .setStyle(stile)
         .setSubText(p?.sottotitolo)
         .setShortCriticalText(chip)
         .setOngoing(true)
-        .setOnlyAlertOnce(true)
+        // ha già suonato quella iniziale; onlyAlertOnce non basta: tolta con uno swipe, risuonerebbe
+        .setSilent(true)
         .setAutoCancel(false)
         .setCategory(NotificationCompat.CATEGORY_PROGRESS)
         .setRequestPromotedOngoing(true)
@@ -321,10 +307,11 @@ private fun costruisciTrackingTreno(
 ): Notification {
     creaCanale(context)
     val p = progressoTratte(dettaglio, codiciPartenza, stazione, destinazioneNome)
-    val b = builderTreno(context, treno, minuti, stazione, sciopero, destinazioneNome, conAzioneSegui = false, rigaCambio = rigaCambio)
+    val b = builderTreno(context, treno, minuti, stazione, sciopero, destinazioneNome, rigaCambio = rigaCambio)
         .setSubText(p?.sottotitolo)
         .setOngoing(true)
-        .setOnlyAlertOnce(true)
+        // ha già suonato quella iniziale; onlyAlertOnce non basta: tolta con uno swipe, risuonerebbe
+        .setSilent(true)
         .setAutoCancel(false)
         .setCategory(NotificationCompat.CATEGORY_PROGRESS)
     if (p != null) b.setProgress(p.tratte, p.fatte, false)
@@ -384,6 +371,12 @@ fun mostraAvvisoViaggio(context: Context, titolo: String, testo: String) {
     }.onFailure { Log.w(TAG, "notify() fallita per l'avviso di viaggio", it) }
 }
 
+/** Ripiego quando il sistema nega il foreground service in background: meglio di nessun avviso. */
+@SuppressLint("MissingPermission")
+fun pubblicaTracking(context: Context, notification: Notification) {
+    if (puoNotificare(context)) NotificationManagerCompat.from(context).notify(ID_NOTIFICA_TRACKING, notification)
+}
+
 fun rimuoviNotificaTreno(context: Context) =
     NotificationManagerCompat.from(context).cancel(ID_NOTIFICA_TRENO)
 
@@ -395,13 +388,14 @@ fun rimuoviNotificaTracking(context: Context) =
  * nell'istante in cui parte, prima che [LiveTrackingService] abbia già fatto il primo giro e
  * sappia cosa scrivere davvero — sostituita subito dopo da [mostraLiveUpdate]/[mostraTrackingTreno].
  */
-fun notificaTrackingIniziale(context: Context): Notification {
+fun notificaTrackingIniziale(context: Context, silenziosa: Boolean): Notification {
     creaCanale(context)
     return NotificationCompat.Builder(context, CANALE_TRENI)
         .setSmallIcon(R.drawable.ic_notifica)
         .setContentTitle("Seguo la tua corsa…")
         .setOngoing(true)
         .setOnlyAlertOnce(true)
+        .setSilent(silenziosa)
         .setCategory(NotificationCompat.CATEGORY_PROGRESS)
         .build()
 }

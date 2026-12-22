@@ -155,7 +155,7 @@ fun SettingsScreen(
 
         item {
             Sezione("Avvisi") {
-                RigaToggle(Icone.Campanella, "Avviso prima della partenza", "Per il treno che segui, o il prossimo utile", imp.notifiche) {
+                RigaToggle(Icone.Campanella, "Avviso prima della partenza", "Per il treno che segui", imp.notifiche) {
                     haptic.conferma()
                     if (it) onChiediNotifiche()
                     onNotifiche(it)

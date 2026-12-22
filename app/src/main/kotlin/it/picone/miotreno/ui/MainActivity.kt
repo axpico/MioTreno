@@ -66,7 +66,6 @@ import it.picone.miotreno.ui.componenti.Icone
 import it.picone.miotreno.ui.theme.MioTrenoTheme
 import it.picone.miotreno.ui.theme.Molla
 import it.picone.miotreno.work.EXTRA_NUMERO_TRENO
-import it.picone.miotreno.work.EXTRA_SEGUI
 import it.picone.miotreno.work.pianificaLavoriPeriodici
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,7 +90,6 @@ class MainActivity : ComponentActivity() {
      * arriva solo `onNewIntent`.
      */
     private val daIntent = MutableStateFlow<Int?>(null)
-    private val seguiSubito = MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // via subito, senza la dissolvenza di sistema: IntroAvvio riparte dallo stesso fotogramma
@@ -112,7 +110,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MioTrenoTheme {
                 Box(Modifier.fillMaxSize()) {
-                    App(daIntent, seguiSubito)
+                    App(daIntent)
                     IntroAvvio()
                 }
             }
@@ -134,25 +132,21 @@ class MainActivity : ComponentActivity() {
     private fun leggiExtra(intent: Intent?) {
         intent?.getIntExtra(EXTRA_NUMERO_TRENO, -1)
             ?.takeIf { it > 0 }
-            ?.let {
-                daIntent.value = it
-                seguiSubito.value = intent.getBooleanExtra(EXTRA_SEGUI, false)
-            }
+            ?.let { daIntent.value = it }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun App(daIntent: MutableStateFlow<Int?>, seguiSubito: MutableStateFlow<Boolean>) {
+private fun App(daIntent: MutableStateFlow<Int?>) {
     val vm: TrenoViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val ora by vm.ora.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         daIntent.collect { numero ->
             if (numero != null) {
-                vm.apriDaIntent(numero, segui = seguiSubito.value)
+                vm.apriDaIntent(numero)
                 daIntent.value = null
-                seguiSubito.value = false
             }
         }
     }

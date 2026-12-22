@@ -1,5 +1,5 @@
-Prima versione di MioTreno.
-• Treni dalla stazione più vicina a qualsiasi destinazione in Italia, diretti o con cambi
-• Ritardi e binari in tempo reale, percorso fermata per fermata
-• Segui una corsa: notifica e fermate mancanti in barra di stato
-• Storico dei ritardi, avvisi sciopero, tema chiaro e scuro
+Basta notifiche a raffica.
+• L'avviso prima della partenza arriva solo per il treno che segui, e suona una volta sola
+• L'avviso rispetta meglio i minuti di preavviso che hai scelto
+• Se il treno che segui viene cancellato, te lo diciamo
+• "Coincidenza persa" non si ripete più per lo stesso treno

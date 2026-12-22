@@ -181,13 +181,14 @@ destinazione scelta (risolta una volta sola via `regione/{codStazione}`, non a o
 
 ## Seguire una corsa
 
-Dal dettaglio di un treno il pulsante **Segui** lo fissa come corsa del giorno: home, tile e
-notifica mostrano quello invece del prossimo treno qualsiasi. Non è un preferito ricorrente —
+Dal dettaglio di un treno il pulsante **Segui** lo fissa come corsa del giorno: home e tile
+mostrano quello invece del prossimo treno qualsiasi, e la notifica pre-partenza arriva solo per
+lui, una volta sola. Senza una corsa seguita non ci sono avvisi. Non è un preferito ricorrente —
 scade da solo al cambio di giorno o quando il treno ha superato la destinazione scelta
 (`domain/Seguito.kt`), quindi non serve ricordarsi di toglierlo.
 
-Se la corsa seguita oggi non c'è (cancellata, o sei a un'altra stazione), tile e notifica
-ripiegano sul prossimo treno utile **dicendolo**: `treno 24580 non disponibile da qui`. Ripiegare
+Se la corsa seguita viene cancellata lo dice una notifica. Se oggi non c'è (cancellata, o sei a
+un'altra stazione), il tile ripiega sul prossimo treno utile **dicendolo**: `treno 24580 non disponibile da qui`. Ripiegare
 in silenzio nasconderebbe il motivo, che è l'unica cosa che l'utente non può dedurre da solo.
 
 ## Seguire un viaggio con cambi

@@ -207,6 +207,10 @@ fun TrenoSeguito.ripianificato(inCorso: Tratta, alternativa: ProssimoTreno): Tre
     )
 }
 
+/** Stessi treni nello stesso ordine: ripianificare non ha cambiato il viaggio. */
+fun TrenoSeguito.stessiTreni(altro: TrenoSeguito): Boolean =
+    tratte.map { it.numeroTreno } == altro.tratte.map { it.numeroTreno }
+
 /** Come sta la coincidenza con i ritardi attuali: il colore del cambio in dettaglio. */
 enum class StatoCambio { Ok, ARischio, Persa }
 

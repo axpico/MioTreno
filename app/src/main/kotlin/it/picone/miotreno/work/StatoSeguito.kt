@@ -16,6 +16,7 @@ import it.picone.miotreno.domain.coincidenzaPersa
 import it.picone.miotreno.domain.comeOra
 import it.picone.miotreno.domain.partenzaPrevista
 import it.picone.miotreno.domain.ripianificato
+import it.picone.miotreno.domain.stessiTreni
 import it.picone.miotreno.domain.tratteInTreno
 import it.picone.miotreno.domain.vistaTratta
 import kotlinx.coroutines.flow.first
@@ -128,6 +129,10 @@ private suspend fun ripianifica(
     val testo = "Ora ${alternativa.categoria} ${alternativa.numeroTreno} · parte ${alternativa.orarioPartenzaMs.comeOra()}" +
         (alternativa.binario?.let { " · bin $it" } ?: "") +
         (alternativa.orarioArrivoDestinazioneMs?.let { " · arrivo ${it.comeOra()}" } ?: "")
+    val cambio = ProssimoCambio(tratta.nomeArrivo, testo, persa = true)
+    val nuovo = seguito.ripianificato(tratta, alternativa)
+    // feed e andamento in disaccordo ridanno lo stesso treno a ogni giro: già detto, non si ripete
+    if (nuovo.stessiTreni(seguito)) return nuovo.copy(avvisoCambioPer = seguito.avvisoCambioPer) to cambio
     if (imp.notifiche) mostraAvvisoViaggio(ctx, "Coincidenza persa a ${tratta.nomeArrivo}", testo)
-    return seguito.ripianificato(tratta, alternativa) to ProssimoCambio(tratta.nomeArrivo, testo, persa = true)
+    return nuovo to cambio
 }

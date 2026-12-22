@@ -26,6 +26,7 @@ import it.picone.miotreno.domain.primoCambio
 import it.picone.miotreno.domain.ripianificato
 import it.picone.miotreno.domain.statoCambio
 import it.picone.miotreno.domain.statoCorsa
+import it.picone.miotreno.domain.stessiTreni
 import it.picone.miotreno.domain.testoCambi
 import it.picone.miotreno.domain.unoPerPrimoTreno
 import org.junit.Assert.assertEquals
@@ -151,6 +152,16 @@ class ViaggioTest {
         assertEquals(80 * MIN, nuovo.arrivoDestinazioneMs)
         // il nuovo cambio avrà il suo avviso
         assertEquals(-1, nuovo.avvisoCambioPer)
+    }
+
+    @Test
+    fun `ripianificare sullo stesso treno non e' un viaggio nuovo`() {
+        val seguito = TrenoSeguito(1, "2026-10-13", 60 * MIN, tratte = conCambio.tratte)
+        val una = seguito.ripianificato(conCambio.tratte.first(), viaggio(3, 45, 80))
+        val due = una.ripianificato(conCambio.tratte.first(), viaggio(3, 45, 80, ritardo = 5))
+
+        assertFalse(una.stessiTreni(seguito))
+        assertTrue(due.stessiTreni(una))
     }
 
     @Test

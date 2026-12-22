@@ -18,6 +18,7 @@ import it.picone.miotreno.domain.DettaglioTreno
 import it.picone.miotreno.domain.ProssimoTreno
 import it.picone.miotreno.domain.StazioneCorrente
 import it.picone.miotreno.domain.TrenoSeguito
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -63,7 +64,10 @@ internal fun passoLive(minutiAllEvento: Int): Long = when {
 class LiveTrackingWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Deps.init(applicationContext)
-        setForeground(info(notificaTrackingIniziale(applicationContext)))
+        // una corsa suona una volta sola, anche se il worker riparte
+        val corsa = Deps.impostazioni.seguito.first()?.let { "${it.numeroTreno}/${it.data}" } ?: return Result.success()
+        pubblica(notificaTrackingIniziale(applicationContext, silenziosa = Deps.impostazioni.ultimoAvviso() == corsa))
+        Deps.impostazioni.setUltimoAvviso(corsa)
         while (true) {
             val esito = runCatching { unGiro(applicationContext, ::pubblica) }
                 .getOrElse { e -> Log.w(TAG, "giro di tracking fallito, riprovo", e); Giro.Ancora(PASSO_MAX_MS) }
@@ -80,7 +84,17 @@ class LiveTrackingWorker(context: Context, params: WorkerParameters) : Coroutine
      * ForegroundInfo che WorkManager tiene in cache resterebbe quella dell'avvio — il
      * placeholder — e il dispatcher potrebbe ripubblicarla sopra il contenuto aggiornato.
      */
-    private suspend fun pubblica(notification: Notification) = setForeground(info(notification))
+    private suspend fun pubblica(notification: Notification) {
+        try {
+            setForeground(info(notification))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            // Android 12+: ForegroundServiceStartNotAllowedException con l'app in background
+            Log.w(TAG, "foreground negato, pubblico una notifica normale", e)
+            pubblicaTracking(applicationContext, notification)
+        }
+    }
 
     private fun info(notification: Notification): ForegroundInfo =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -126,7 +140,7 @@ private suspend fun unGiro(ctx: Context, pubblica: suspend (Notification) -> Uni
     val minuti = treno.minutiAllaPartenza(adesso)
     // non ancora nella finestra di preavviso: ci pensa AvvisoTrenoWorker a riaccenderlo. Solo
     // per il primo treno: alla stazione di cambio si aspetta il secondo con il tracking acceso
-    if (esito.primaTratta && minuti > imp.anticipoMinuti) {
+    if (esito.primaTratta && primaDelPreavviso(treno, imp.anticipoMinuti, adesso)) {
         rimuoviNotificaTracking(ctx)
         return Giro.Finito
     }
@@ -196,6 +210,13 @@ private suspend fun corsaDaSeguire(ctx: Context): Ricerca {
     val aggiornato = Deps.impostazioni.seguito.first() ?: seguito
     return Ricerca.Trovata(CorsaDaSeguire(imp, aggiornato, codDestinazione, stazione, dalFeed))
 }
+
+/**
+ * La finestra di preavviso si apre sull'orario di tabella: se contasse il ritardo, un ritardo che
+ * cresce chiuderebbe il tracking e [NotificaWorker] lo riaccenderebbe, suonando, a ogni giro.
+ */
+internal fun primaDelPreavviso(treno: ProssimoTreno, anticipoMinuti: Int, adesso: Long): Boolean =
+    treno.copy(ritardoMinuti = minOf(0, treno.ritardoMinuti)).minutiAllaPartenza(adesso) > anticipoMinuti
 
 /** Fra quanto ripassare: si guarda all'evento più vicino, prima la partenza, poi l'arrivo. */
 internal fun prossimoPasso(treno: ProssimoTreno, minutiAllaPartenza: Int, adesso: Long): Long {

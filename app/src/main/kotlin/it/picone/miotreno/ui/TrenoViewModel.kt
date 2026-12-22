@@ -151,7 +151,6 @@ class TrenoViewModel : ViewModel() {
 
     /** Treno chiesto da notifica o tile, in attesa che la lista sia caricata. */
     private var trenoDaAprire: Int? = null
-    private var seguiAllApertura = false
 
     /**
      * Esito di [passaPer] per treno+data: le fermate di un treno non cambiano tra un poll e
@@ -268,7 +267,7 @@ class TrenoViewModel : ViewModel() {
         caricaDettaglioEvidenza(treni, seguito, destinazione)
         trenoDaAprire?.let { numero ->
             trenoDaAprire = null
-            treni.firstOrNull { it.numeroTreno == numero }?.let(::apriRichiesto)
+            treni.firstOrNull { it.numeroTreno == numero }?.let(::apri)
         }
     }
 
@@ -574,18 +573,9 @@ class TrenoViewModel : ViewModel() {
      * Tap sulla notifica o sulla tile. La lista potrebbe non essere ancora pronta, quindi la
      * richiesta viene messa in attesa e servita da [aggiorna] appena i treni arrivano.
      */
-    fun apriDaIntent(numeroTreno: Int, segui: Boolean = false) {
-        seguiAllApertura = segui
+    fun apriDaIntent(numeroTreno: Int) {
         val gia = _state.value.treni.firstOrNull { it.numeroTreno == numeroTreno }
-        if (gia != null) apriRichiesto(gia) else trenoDaAprire = numeroTreno
-    }
-
-    private fun apriRichiesto(treno: ProssimoTreno) {
-        apri(treno)
-        if (seguiAllApertura) {
-            seguiAllApertura = false
-            if (_state.value.seguito?.numeroTreno != treno.numeroTreno) cambiaSeguito(treno)
-        }
+        if (gia != null) apri(gia) else trenoDaAprire = numeroTreno
     }
 
     /** Segui questa corsa, o smetti se è già quella seguita. */

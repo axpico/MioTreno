@@ -92,6 +92,15 @@ class ImpostazioniStore(private val context: Context) {
     suspend fun setAvvisoCambio(v: Int) = context.dataStore.edit { it[avvisoCambio] = v }.let {}
     suspend fun setTileAggiunto(v: Boolean) = context.dataStore.edit { it[tileAggiunto] = v }.let {}
 
+    // ── avviso pre-partenza ───────────────────────────────────────────────────
+
+    private val ultimoAvviso = stringPreferencesKey("ultimo_avviso")
+
+    /** L'ultima corsa annunciata dall'avviso pre-partenza: ognuna suona una volta sola. */
+    suspend fun ultimoAvviso(): String? = context.dataStore.data.firstOrNull()?.get(ultimoAvviso)
+
+    suspend fun setUltimoAvviso(corsa: String) = context.dataStore.edit { it[ultimoAvviso] = corsa }.let {}
+
     // ── corsa seguita ─────────────────────────────────────────────────────────
     // Non è una preferenza ma stato transitorio, quindi flusso a parte: `Impostazioni`
     // resta quello che l'utente configura in Impostazioni.
